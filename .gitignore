@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+*.log
+.DS_Store
+local/.shots
+
+# Your own sign-in and access rules. Only the example belongs in git.
+config/*
+!config/monitor_config.example.py
+__pycache__

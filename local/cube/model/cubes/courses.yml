@@ -1,0 +1,21 @@
+cubes:
+  - name: Courses
+    sql_table: courses
+    description: Course catalog. No row-level policy, open to everyone.
+
+    dimensions:
+      - name: id
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: title
+        sql: title
+        type: string
+      - name: department
+        sql: department
+        type: string
+
+    measures:
+      - name: count
+        type: count

@@ -1,0 +1,19 @@
+# LiteLLM for the local sample: one model, and the monitor's Cube tools.
+model_list:
+  - model_name: assistant
+    litellm_params:
+      model: os.environ/CHAT_MODEL
+
+mcp_servers:
+  # The name matters: the monitor sends the person's identity in x-mcp-cube-authorization,
+  # and LiteLLM passes it to the server of that name as its Authorization header.
+  cube:
+    url: os.environ/CUBE_MCP_URL
+    transport: http
+    description: Cube queries, limited to what the signed-in person may see
+
+litellm_settings:
+  drop_params: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

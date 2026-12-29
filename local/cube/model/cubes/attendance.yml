@@ -1,0 +1,48 @@
+cubes:
+  - name: Attendance
+    sql_table: attendance
+    description: Daily attendance marks by student.
+
+    joins:
+      - name: Students
+        relationship: many_to_one
+        sql: "{CUBE}.student_id = {Students.id}"
+
+    dimensions:
+      - name: id
+        sql: id
+        type: number
+        primary_key: true
+      - name: student_id
+        sql: student_id
+        type: number
+      - name: status
+        sql: status
+        type: string
+      - name: day
+        sql: day
+        type: time
+      # Policies can only filter on the cube's own members, so the school is
+      # brought in through the join.
+      - name: school_id
+        sql: "{Students.school_id}"
+        type: number
+
+    measures:
+      - name: count
+        type: count
+      - name: absences
+        type: count
+        filters:
+          - sql: "{CUBE}.status = 'absent'"
+
+    access_policy:
+      - group: district_admin
+        row_level:
+          allow_all: true
+      - group: school_staff
+        row_level:
+          filters:
+            - member: school_id
+              operator: equals
+              values: "{ securityContext.school_ids }"

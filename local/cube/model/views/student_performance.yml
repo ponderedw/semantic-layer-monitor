@@ -1,0 +1,13 @@
+views:
+  - name: StudentPerformance
+    description: Scores by course and school, ready for dashboards.
+    cubes:
+      - join_path: Enrollments
+        includes: [count, average_score, failing_count]
+      - join_path: Enrollments.Courses
+        includes: [title, department]
+      - join_path: Enrollments.Students
+        includes: [grade_level]
+      - join_path: Enrollments.Students.Schools
+        prefix: true
+        includes: [name, region]

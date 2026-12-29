@@ -1,0 +1,48 @@
+cubes:
+  - name: Students
+    sql_table: students
+    description: One row per enrolled student. Staff see only their own school.
+
+    joins:
+      - name: Schools
+        relationship: many_to_one
+        sql: "{CUBE}.school_id = {Schools.id}"
+
+    dimensions:
+      - name: id
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: full_name
+        sql: full_name
+        type: string
+      - name: grade_level
+        sql: grade_level
+        type: number
+      - name: school_id
+        sql: school_id
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of students
+
+    segments:
+      - name: seniors
+        sql: "{CUBE}.grade_level = 12"
+
+    access_policy:
+      - group: district_admin
+        row_level:
+          allow_all: true
+      - group: school_staff
+        member_level:
+          includes: "*"
+          excludes: [full_name]
+        row_level:
+          filters:
+            - member: school_id
+              operator: equals
+              values: "{ securityContext.school_ids }"

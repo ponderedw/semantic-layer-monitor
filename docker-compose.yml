@@ -1,0 +1,152 @@
+# The whole local try-out: Postgres with made-up school data, Cube with row-level
+# policies on top, a stand-in for your sign-in provider, LiteLLM, and the monitor.
+#
+#   docker compose up -d --build --wait    then open http://localhost:4100
+services:
+  postgres:
+    image: postgres:17-alpine
+    # psql postgres://school:school@localhost:5433/school
+    ports: ["127.0.0.1:5433:5432"]
+    environment:
+      POSTGRES_USER: school
+      POSTGRES_PASSWORD: school
+      POSTGRES_DB: school
+    volumes:
+      # Runs only on a new database. `docker compose down -v` starts over.
+      - ./local/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: the temporary server that runs init.sql listens only on its socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "school"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  cube:
+    image: cubejs/cube:v1.8.21
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      CUBEJS_DB_TYPE: postgres
+      CUBEJS_DB_HOST: postgres
+      CUBEJS_DB_NAME: school
+      CUBEJS_DB_USER: school
+      CUBEJS_DB_PASS: school
+      CUBEJS_API_SECRET: local-only-cube-secret-do-not-reuse
+      # Dev mode would turn off token checks, and row-level security with them.
+      CUBEJS_DEV_MODE: "false"
+      CUBEJS_CACHE_AND_QUEUE_DRIVER: memory
+      CUBEJS_DEFAULT_API_SCOPES: meta,data,sql,graphql
+      CUBEJS_TELEMETRY: "false"
+    volumes:
+      - ./local/cube:/cube/conf:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/readyz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 45
+
+  idp:
+    build:
+      context: .
+      target: build
+    command: ["npx", "tsx", "local/idp.ts"]
+    environment:
+      HOST: 0.0.0.0
+    networks:
+      default:
+        # LiteLLM reaches the monitor by this name.
+        aliases: [monitor]
+    # For the monitor: an OPA_URL on this computer is http://host.docker.internal:8181.
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports:
+      - "127.0.0.1:4400:4400"
+      # The monitor's port. It is published here because the monitor uses this service's network.
+      - "127.0.0.1:4100:4100"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4400/oidc/.well-known/openid-configuration"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.104.0
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: sk-local-only-litellm-key
+      CUBE_MCP_URL: http://monitor:4100/mcp
+      # Seconds. The default of 60 cuts off long Cube queries.
+      LITELLM_MCP_CLIENT_TIMEOUT: "200"
+      # The model behind the assistant, and its credentials, from .env or your shell.
+      CHAT_MODEL: ${CHAT_MODEL:-anthropic/claude-opus-5-6}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    volumes:
+      - ./local/litellm/config.yaml:/app/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  monitor:
+    build: .
+    # Sign-in only works if the browser and the monitor know the provider by the same
+    # address. Sharing its network makes localhost:4400 right for both.
+    network_mode: service:idp
+    depends_on:
+      idp:
+        condition: service_healthy
+      cube:
+        condition: service_healthy
+      litellm:
+        condition: service_healthy
+    environment:
+      # Values in .env win; the defaults connect to the sample services above.
+      APP_URL: http://localhost:4100
+      SESSION_SECRET: ${SESSION_SECRET:-local-only-session-secret-do-not-reuse}
+      SESSION_HOURS: ${SESSION_HOURS:-8}
+      CUBE_API_URL: ${CUBE_API_URL:-http://cube:4000}
+      # No colon: an empty CUBE_API_SECRET= in .env stays empty, so CUBE_API_TOKEN is used.
+      CUBE_API_SECRET: ${CUBE_API_SECRET-local-only-cube-secret-do-not-reuse}
+      CUBE_API_TOKEN: ${CUBE_API_TOKEN:-}
+      CUBE_JWT_ISSUER: ${CUBE_JWT_ISSUER:-}
+      CUBE_JWT_AUDIENCE: ${CUBE_JWT_AUDIENCE:-}
+      CUBE_MODEL_PATH: /model
+      # Your own Python file, as a path under /config. Such as /config/monitor_config.py.
+      MONITOR_CONFIG: ${MONITOR_CONFIG:-}
+      OPA_URL: ${OPA_URL:-}
+      OPA_TOKEN: ${OPA_TOKEN:-}
+      OPA_PATH: ${OPA_PATH:-}
+      OPA_OVERVIEW_PATH: ${OPA_OVERVIEW_PATH:-}
+      SSO_LABEL: ${SSO_LABEL:-the local stand-in}
+      SSO_ASSUME_URL: ${SSO_ASSUME_URL:-}
+      SSO_ASSUME_HINT: ${SSO_ASSUME_HINT:-}
+      SSO_REVERT_HINT: ${SSO_REVERT_HINT:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:4400/oidc}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-semantic-layer-monitor}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET-local-only-client-secret}
+      OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email groups params}
+      OIDC_TOKEN_AUTH: ${OIDC_TOKEN_AUTH:-post}
+      ALLOWED_GROUPS: ${ALLOWED_GROUPS:-}
+      MODEL_SOURCE_GROUPS: ${MODEL_SOURCE_GROUPS:-}
+      ADMIN_GROUPS: ${ADMIN_GROUPS:-}
+      SECURITY_CONTEXT_MAP: ${SECURITY_CONTEXT_MAP:-school_ids[]=params.school_ids}
+      LITELLM_URL: ${LITELLM_URL:-http://litellm:4000}
+      LITELLM_TOKEN: ${LITELLM_TOKEN:-sk-local-only-litellm-key}
+      LITELLM_MODEL: ${LITELLM_MODEL:-assistant}
+      LITELLM_CUBE_SERVER: ${LITELLM_CUBE_SERVER-cube}
+      LITELLM_CUBE_TOKEN_HEADER: ${LITELLM_CUBE_TOKEN_HEADER:-}
+      LITELLM_MCP_SERVERS: ${LITELLM_MCP_SERVERS:-}
+    volumes:
+      # Point CUBE_MODEL_PATH in .env at the model folder of the Cube in use.
+      - ${CUBE_MODEL_PATH:-./local/cube/model}:/model:ro
+      - ./config:/config:ro
+
+volumes:
+  postgres-data:

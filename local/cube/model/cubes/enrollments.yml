@@ -1,0 +1,53 @@
+cubes:
+  - name: Enrollments
+    sql_table: enrollments
+    description: A student taking a course, with the final score.
+
+    joins:
+      - name: Students
+        relationship: many_to_one
+        sql: "{CUBE}.student_id = {Students.id}"
+      - name: Courses
+        relationship: many_to_one
+        sql: "{CUBE}.course_id = {Courses.id}"
+
+    dimensions:
+      - name: id
+        sql: id
+        type: number
+        primary_key: true
+      - name: student_id
+        sql: student_id
+        type: number
+      - name: course_id
+        sql: course_id
+        type: number
+      # Policies can only filter on the cube's own members, so the school is
+      # brought in through the join.
+      - name: school_id
+        sql: "{Students.school_id}"
+        type: number
+
+    measures:
+      - name: count
+        type: count
+      - name: average_score
+        sql: final_score
+        type: avg
+        description: Mean final score, 0 to 100
+      - name: failing_count
+        type: count
+        description: Enrollments with a final score below 60
+        filters:
+          - sql: "{CUBE}.final_score < 60"
+
+    access_policy:
+      - group: district_admin
+        row_level:
+          allow_all: true
+      - group: school_staff
+        row_level:
+          filters:
+            - member: school_id
+              operator: equals
+              values: "{ securityContext.school_ids }"

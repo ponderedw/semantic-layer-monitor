@@ -1,0 +1,32 @@
+cubes:
+  - name: Schools
+    sql_table: schools
+    description: One row per school.
+
+    dimensions:
+      - name: id
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: name
+        sql: name
+        type: string
+      - name: region
+        sql: region
+        type: string
+
+    measures:
+      - name: count
+        type: count
+
+    access_policy:
+      - group: district_admin
+        row_level:
+          allow_all: true
+      - group: school_staff
+        row_level:
+          filters:
+            - member: id
+              operator: equals
+              values: "{ securityContext.school_ids }"

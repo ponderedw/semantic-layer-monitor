@@ -1,0 +1,27 @@
+# The published monitor on its own, connected to your Cube, sign-in, OPA and LiteLLM.
+# Needs a .env (see .env.example) and, for your own rules, config/monitor_config.py.
+#
+#   docker compose -f docker-compose.prod.yml up -d --wait    also updates to the latest image
+name: semantic-layer-monitor-prod
+
+services:
+  monitor:
+    # Set MONITOR_VERSION, such as 0.1.0, to stay on one version.
+    image: pondered/semantic-layer-monitor:${MONITOR_VERSION:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    # Every setting comes from here. Nothing falls back to the sample.
+    env_file: .env
+    environment:
+      PORT: "4100"
+      CUBE_MODEL_PATH: /model
+    ports:
+      # Plain HTTP, so only for an HTTPS proxy on this machine. For one elsewhere: MONITOR_LISTEN=0.0.0.0:4100
+      - "${MONITOR_LISTEN:-127.0.0.1:4100}:4100"
+    volumes:
+      # MONITOR_CONFIG=/config/monitor_config.py
+      - ./config:/config:ro
+      # Optional: this Cube's model files, for "Source".
+      - ${CUBE_MODEL_PATH:-./model}:/model:ro
+    # An address on this machine is http://host.docker.internal:<port>.
+    extra_hosts: ["host.docker.internal:host-gateway"]
