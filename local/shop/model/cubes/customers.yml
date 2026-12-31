@@ -1,0 +1,60 @@
+cubes:
+  - name: Customers
+    sql_table: customers
+    description: People who can order.
+
+    joins:
+      - name: Cities
+        relationship: many_to_one
+        sql: "{CUBE}.city_id = {Cities.id}"
+      - name: LoyaltyTiers
+        relationship: many_to_one
+        sql: "{CUBE}.loyalty_tier_id = {LoyaltyTiers.id}"
+
+    dimensions:
+      - name: id
+        description: "Customer number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: city_id
+        description: "City the customer lives in"
+        sql: city_id
+        type: number
+      - name: loyalty_tier_id
+        description: "Loyalty tier the customer is in"
+        sql: loyalty_tier_id
+        type: number
+      - name: name
+        description: "Customer's name"
+        sql: name
+        type: string
+      - name: email
+        description: "Customer's email address"
+        sql: email
+        type: string
+      - name: signed_up_at
+        description: "Day the customer signed up"
+        sql: signed_up_at
+        type: time
+
+    measures:
+      - name: count
+        type: count
+        description: Number of customers
+
+    access_policy:
+      - group: admin
+        row_level:
+          allow_all: true
+      - group: analyst
+        member_level:
+          excludes:
+            - name
+            - email
+        row_level:
+          allow_all: true
+      - group: store_manager
+        row_level:
+          allow_all: true

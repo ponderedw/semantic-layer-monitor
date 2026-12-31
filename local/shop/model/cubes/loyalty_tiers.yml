@@ -1,0 +1,25 @@
+cubes:
+  - name: LoyaltyTiers
+    sql_table: loyalty_tiers
+    description: Levels of the loyalty program.
+
+    dimensions:
+      - name: id
+        description: "Loyalty tier number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: name
+        description: "Tier name: Basic, Silver, Gold or Platinum"
+        sql: name
+        type: string
+      - name: discount_percent
+        description: "Discount that members of the tier get, in percent"
+        sql: discount_percent
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of tiers

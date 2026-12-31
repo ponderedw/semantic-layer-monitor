@@ -40,6 +40,48 @@ Open <http://localhost:4100> and pick a person:
 
 The database is at `psql postgres://school:school@localhost:5433/school`. Change rows there, or the model in [local/cube/model](local/cube/model), and run a query again; Cube caches results for about 10 seconds. `docker compose restart cube` reloads the model, and `docker compose down -v` resets the data.
 
+### A bigger example: the shop
+
+[local/shop](local/shop/docker-compose.yml) has its own Postgres, Cube and monitor: a made-up shop with 23 tables, 33 foreign keys, 25 cubes and 7 views. There is no sign-in provider: you pick one of three built-in people.
+
+```sh
+docker compose stop monitor idp   # only if the example above is running: both use port 4100
+docker compose -f local/shop/docker-compose.yml up -d --build --wait
+```
+
+Open <http://localhost:4100> and pick a person:
+
+| Person | Group | `store_ids` | Sees |
+| --- | --- | --- | --- |
+| Ada | `admin` | | everything |
+| Ben | `store_manager` | `1;2` | orders, payments, shipments, returns and employees of two stores |
+| Cleo | `analyst` | | everything except salaries and customers' names and emails |
+
+For the assistant, set `LITELLM_URL`, `LITELLM_TOKEN` and `LITELLM_MODEL` in `.env`, and start it with that file:
+
+```sh
+docker compose --env-file .env -f local/shop/docker-compose.yml up -d --build --wait
+```
+
+Cube's Playground is at http://localhost:4001, the SQL API at `psql postgres://cube:shop@localhost:15432/shop`, and the database at `psql postgres://shop:shop@localhost:5434/shop`. These show everything, without the rules for each person. Cube picks up changes to [the model](local/shop/model) by itself.
+
+```sh
+docker compose -f local/shop/docker-compose.yml down   # add -v to also delete the database's volume
+```
+
+### Without a sign-in provider: `--playground`
+
+The shop's monitor runs with `--playground`. Use it with any Cube on your computer to get the same three people instead of a sign-in:
+
+```sh
+docker build -t semantic-layer-monitor .
+docker run --rm -p 127.0.0.1:4100:4100 \
+  -e CUBE_API_URL=http://host.docker.internal:4000 -e CUBE_API_SECRET=... \
+  semantic-layer-monitor --playground
+```
+
+Your Cube's policies have to know their groups and `store_ids`. The flag ignores the `OIDC_`, `SSO_`, `OPA_` and `_GROUPS` settings and `MONITOR_CONFIG`. **Anyone who opens the page can be Ada**, so it only starts when `APP_URL` is on `localhost` or `127.0.0.1`. Publish the port on `127.0.0.1` too, as above, and use it with made-up data.
+
 ### Use your own Cube
 
 Set these in `.env` and run `docker compose up -d --wait` again:

@@ -1,0 +1,55 @@
+views:
+  - name: Sales
+    description: What was sold, to whom and where they live.
+
+    cubes:
+      - join_path: OrderItems
+        includes:
+          - units
+          - revenue
+          - discounts
+          - revenue_per_unit
+      - join_path: OrderItems.Orders
+        includes:
+          - name: count
+            alias: orders
+          - buyers
+          - ordered_at
+          - status
+          - channel
+      - join_path: OrderItems.Orders.Promotions
+        includes:
+          - name: name
+            alias: promotion
+      - join_path: OrderItems.Orders.Customers.LoyaltyTiers
+        includes:
+          - name: name
+            alias: loyalty_tier
+      - join_path: OrderItems.Orders.Customers.Cities
+        includes:
+          - name: name
+            alias: city
+      - join_path: OrderItems.Orders.Customers.Cities.Countries
+        includes:
+          - name: name
+            alias: country
+      - join_path: OrderItems.Orders.Customers.Cities.Countries.Regions
+        includes:
+          - name: name
+            alias: region
+      - join_path: OrderItems.Products
+        includes:
+          - name: name
+            alias: product
+      - join_path: OrderItems.Products.Brands
+        includes:
+          - name: name
+            alias: brand
+      - join_path: OrderItems.Products.Categories
+        includes:
+          - name: name
+            alias: category
+      - join_path: OrderItems.Products.Categories.ParentCategories
+        includes:
+          - name: name
+            alias: parent_category

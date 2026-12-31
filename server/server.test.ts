@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
 import { createAccess } from './access.ts'
+import { createApp } from './app.ts'
 import { buildSecurityContext, editableAttributes, parseMapping, toCubeClaims, withAttributes } from './attributes.ts'
 import { safeReturnTo } from './auth.ts'
 import { countRows, withoutThinking } from './chat.ts'
@@ -11,6 +12,7 @@ import { createIdentity } from './mcp.ts'
 import { toEnv, type Hooks } from './hooks.ts'
 import { joinColumns, toModel } from './model.ts'
 import { costOf, readModels } from './models.ts'
+import { isOwnLocalPage, PEOPLE, playgroundEnv } from './playground.ts'
 import { querySchema } from './query.ts'
 import { readable } from './rules.ts'
 import { rowFilter, withValues } from './security.ts'
@@ -264,5 +266,60 @@ describe('models and prices', () => {
     const thinking = { type: 'thinking' as const, thinking: '', signature: 's' }, text = { type: 'text' as const, text: 'Hi' }
     expect(withoutThinking([{ role: 'user', content: 'Q' }, { role: 'assistant', content: [thinking, text] }]))
       .toEqual([{ role: 'user', content: 'Q' }, { role: 'assistant', content: [text] }])
+  })
+})
+
+describe('playground', () => {
+  const cube = { CUBE_API_URL: 'http://cube:4000', CUBE_API_SECRET: 's' }
+
+  it('needs no sign-in settings, and ignores the real ones', () => {
+    const c = loadConfig(playgroundEnv({ ...cube, SESSION_SECRET: env.SESSION_SECRET, OIDC_ISSUER: 'https://id.example.com', SSO_ASSUME_URL: 'https://id.example.com/{id}', OPA_URL: 'https://opa.example.com', OPA_PATH: 'a', ALLOWED_GROUPS: 'staff' }))
+    expect(c).toMatchObject({ opa: null, adminGroups: ['admin'], sso: { allowedGroups: [], assumeUrl: undefined } })
+    expect(c.sso.issuer).not.toContain('example.com')
+    expect(c.session.secret).not.toBe(env.SESSION_SECRET)
+  })
+  it('refuses a public address', () => {
+    for (const APP_URL of ['https://monitor.example.com', 'http://localhost.example.com', 'nonsense']) expect(() => playgroundEnv({ ...cube, APP_URL })).toThrow(/--playground has no real sign-in/)
+  })
+
+  const serve = async (people?: typeof PEOPLE) => {
+    const app = createApp(loadConfig(playgroundEnv(cube)), undefined, null, people)
+    const server = app.listen(0, '127.0.0.1')
+    await new Promise(done => server.once('listening', done))
+    const at = `http://127.0.0.1:${(server.address() as { port: number }).port}`
+    return { at, as: (id: string, origin = 'http://localhost:4100') => fetch(`${at}/auth/playground/${id}`, { method: 'POST', headers: { origin } }), close: () => server.close() }
+  }
+  it('signs in as a built-in person, from its own page only', async () => {
+    const { at, as, close } = await serve(PEOPLE)
+    try {
+      const res = await as('ben')
+      expect(res.status).toBe(204)
+      const me = await (await fetch(`${at}/api/me`, { headers: { cookie: res.headers.getSetCookie()[0]!.split(';')[0]! } })).json()
+      expect(me.securityContext).toMatchObject({ sub: 'ben', groups: ['store_manager'], store_ids: ['1', '2'] })
+      expect((await as('nobody')).status).toBe(404)
+      expect((await as('ada', 'https://evil.example')).status).toBe(403)
+      expect((await fetch(`${at}/api/me`)).status).toBe(401)
+    } finally { close() }
+  })
+  it('works under any local address, but not from another page', async () => {
+    const { at, as, close } = await serve(PEOPLE)
+    try {
+      expect((await as('ada', at)).status).toBe(204)
+      expect((await as('ada', 'http://127.0.0.1:1')).status).toBe(403)
+    } finally { close() }
+    expect(isOwnLocalPage('http://localhost:5000', 'localhost:5000')).toBe(true)
+    // A site that points its own name at this computer.
+    expect(isOwnLocalPage('http://evil.example:4100', 'evil.example:4100')).toBe(false)
+    expect(isOwnLocalPage(undefined, 'localhost:4100')).toBe(false)
+  })
+  it('has no built-in people without the flag', async () => {
+    const { at, as, close } = await serve()
+    try {
+      expect((await as('ada', at)).status).toBe(403)
+      const res = await as('ada')
+      expect(res.headers.getSetCookie()).toEqual([])
+      expect(res.status).toBe(404)
+      expect(await (await fetch(`${at}/api/sign-in`)).json()).not.toHaveProperty('people')
+    } finally { close() }
   })
 })

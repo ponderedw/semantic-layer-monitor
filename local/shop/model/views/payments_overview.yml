@@ -1,0 +1,24 @@
+views:
+  - name: PaymentsOverview
+    description: Payments by method, channel and customer level.
+
+    cubes:
+      - join_path: Payments
+        includes:
+          - name: count
+            alias: payments
+          - amount
+          - refunded
+          - paid_at
+          - status
+      - join_path: Payments.PaymentMethods
+        includes:
+          - name: name
+            alias: method
+      - join_path: Payments.Orders
+        includes:
+          - channel
+      - join_path: Payments.Orders.Customers.LoyaltyTiers
+        includes:
+          - name: name
+            alias: loyalty_tier

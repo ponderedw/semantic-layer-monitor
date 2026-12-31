@@ -1,0 +1,34 @@
+cubes:
+  - name: Promotions
+    sql_table: promotions
+    description: Discounts on orders. Some are meant for one category.
+
+    joins:
+      - name: Categories
+        relationship: many_to_one
+        sql: "{CUBE}.category_id = {Categories.id}"
+
+    dimensions:
+      - name: id
+        description: "Promotion number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: category_id
+        description: "Category the promotion is for. Empty when it is for all"
+        sql: category_id
+        type: number
+      - name: name
+        description: "Promotion name, such as Black Friday"
+        sql: name
+        type: string
+      - name: discount_percent
+        description: "Discount the promotion gives, in percent"
+        sql: discount_percent
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of promotions

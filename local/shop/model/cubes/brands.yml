@@ -1,0 +1,30 @@
+cubes:
+  - name: Brands
+    sql_table: brands
+    description: Product brands.
+
+    joins:
+      - name: Countries
+        relationship: many_to_one
+        sql: "{CUBE}.country_id = {Countries.id}"
+
+    dimensions:
+      - name: id
+        description: "Brand number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: country_id
+        description: "Country the brand comes from"
+        sql: country_id
+        type: number
+      - name: name
+        description: "Brand name"
+        sql: name
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of brands

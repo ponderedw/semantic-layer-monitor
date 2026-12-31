@@ -1,0 +1,38 @@
+cubes:
+  - name: Warehouses
+    sql_table: warehouses
+    description: Warehouses that hold stock and send shipments.
+
+    joins:
+      - name: Cities
+        relationship: many_to_one
+        sql: "{CUBE}.city_id = {Cities.id}"
+
+    dimensions:
+      - name: id
+        description: "Warehouse number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: city_id
+        description: "City the warehouse is in"
+        sql: city_id
+        type: number
+      - name: name
+        description: "Warehouse name"
+        sql: name
+        type: string
+      - name: capacity
+        description: "Units the warehouse can hold"
+        sql: capacity
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of warehouses
+      - name: total_capacity
+        type: sum
+        sql: capacity
+        description: Units that fit

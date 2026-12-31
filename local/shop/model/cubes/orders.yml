@@ -1,0 +1,87 @@
+cubes:
+  - name: Orders
+    sql_table: orders
+    description: One row per order.
+
+    joins:
+      - name: Customers
+        relationship: many_to_one
+        sql: "{CUBE}.customer_id = {Customers.id}"
+      - name: Stores
+        relationship: many_to_one
+        sql: "{CUBE}.store_id = {Stores.id}"
+      - name: Employees
+        relationship: many_to_one
+        sql: "{CUBE}.employee_id = {Employees.id}"
+      - name: Promotions
+        relationship: many_to_one
+        sql: "{CUBE}.promotion_id = {Promotions.id}"
+
+    dimensions:
+      - name: id
+        description: "Order number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: customer_id
+        description: "Customer who ordered"
+        sql: customer_id
+        type: number
+      - name: store_id
+        description: "Store the order belongs to, also for web and app orders"
+        sql: store_id
+        type: number
+      - name: employee_id
+        description: "Employee who handled the order"
+        sql: employee_id
+        type: number
+      - name: promotion_id
+        description: "Promotion used on the order. Empty without one"
+        sql: promotion_id
+        type: number
+      - name: ordered_at
+        description: "When the order was placed"
+        sql: ordered_at
+        type: time
+      - name: status
+        description: "Order status: open, completed or cancelled"
+        sql: status
+        type: string
+      - name: channel
+        description: "Where the order was placed: web, store or app"
+        sql: channel
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of orders
+      - name: cancelled
+        type: count
+        description: Cancelled orders
+        filters:
+          - sql: "{CUBE}.status = 'cancelled'"
+      - name: buyers
+        type: count_distinct
+        sql: customer_id
+        description: Different customers with an order
+      - name: cancellation_rate
+        type: number
+        sql: "1.0 * {cancelled} / NULLIF({count}, 0)"
+        description: Share of cancelled orders
+        format: percent
+
+    access_policy:
+      - group: admin
+        row_level:
+          allow_all: true
+      - group: analyst
+        row_level:
+          allow_all: true
+      - group: store_manager
+        row_level:
+          filters:
+            - member: store_id
+              operator: equals
+              values: "{ securityContext.store_ids }"

@@ -1,0 +1,66 @@
+cubes:
+  - name: Products
+    sql_table: products
+    description: Everything that is or was for sale.
+
+    joins:
+      - name: Categories
+        relationship: many_to_one
+        sql: "{CUBE}.category_id = {Categories.id}"
+      - name: Brands
+        relationship: many_to_one
+        sql: "{CUBE}.brand_id = {Brands.id}"
+      - name: Suppliers
+        relationship: many_to_one
+        sql: "{CUBE}.supplier_id = {Suppliers.id}"
+
+    dimensions:
+      - name: id
+        description: "Product number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: category_id
+        description: "Category of the product"
+        sql: category_id
+        type: number
+      - name: brand_id
+        description: "Brand of the product"
+        sql: brand_id
+        type: number
+      - name: supplier_id
+        description: "Supplier who delivers the product"
+        sql: supplier_id
+        type: number
+      - name: name
+        description: "Product name"
+        sql: name
+        type: string
+      - name: price
+        description: "Current list price of one unit"
+        sql: price
+        type: number
+      - name: cost
+        description: "What one unit costs the shop"
+        sql: cost
+        type: number
+      - name: active
+        description: "Whether the product is still sold"
+        sql: active
+        type: boolean
+
+    measures:
+      - name: count
+        type: count
+        description: Number of products
+      - name: active_products
+        type: count
+        description: Products for sale now
+        filters:
+          - sql: "{CUBE}.active"
+      - name: average_price
+        type: avg
+        sql: price
+        description: Average list price
+        format: currency

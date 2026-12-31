@@ -1,0 +1,34 @@
+cubes:
+  - name: Countries
+    sql_table: countries
+    description: Countries where the shop sells or buys.
+
+    joins:
+      - name: Regions
+        relationship: many_to_one
+        sql: "{CUBE}.region_id = {Regions.id}"
+
+    dimensions:
+      - name: id
+        description: "Country number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: region_id
+        description: "Region the country is in"
+        sql: region_id
+        type: number
+      - name: name
+        description: "Country name"
+        sql: name
+        type: string
+      - name: currency
+        description: "Currency code, such as EUR"
+        sql: currency
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of countries

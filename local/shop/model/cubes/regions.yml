@@ -1,0 +1,21 @@
+cubes:
+  - name: Regions
+    sql_table: regions
+    description: Parts of the world.
+
+    dimensions:
+      - name: id
+        description: "Region number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: name
+        description: "Region name: Europe, North America or Asia Pacific"
+        sql: name
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of regions

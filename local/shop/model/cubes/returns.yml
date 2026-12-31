@@ -1,0 +1,65 @@
+cubes:
+  - name: Returns
+    sql_table: returns
+    description: Order lines that came back.
+
+    joins:
+      - name: OrderItems
+        relationship: many_to_one
+        sql: "{CUBE}.order_item_id = {OrderItems.id}"
+      - name: Employees
+        relationship: many_to_one
+        sql: "{CUBE}.employee_id = {Employees.id}"
+
+    dimensions:
+      - name: id
+        description: "Return number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: order_item_id
+        description: "Order line that was returned"
+        sql: order_item_id
+        type: number
+      - name: employee_id
+        description: "Employee who handled the return"
+        sql: employee_id
+        type: number
+      - name: returned_at
+        description: "Day the item came back"
+        sql: returned_at
+        type: time
+      - name: reason
+        description: "Why it was returned, such as damaged or wrong size"
+        sql: reason
+        type: string
+      # A policy can only filter on the cube's own members.
+      - name: store_id
+        description: "Store of the order"
+        sql: "{OrderItems.store_id}"
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of returns
+      - name: refunds
+        type: sum
+        sql: refund
+        description: Money given back
+        format: currency
+
+    access_policy:
+      - group: admin
+        row_level:
+          allow_all: true
+      - group: analyst
+        row_level:
+          allow_all: true
+      - group: store_manager
+        row_level:
+          filters:
+            - member: store_id
+              operator: equals
+              values: "{ securityContext.store_ids }"

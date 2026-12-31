@@ -1,0 +1,72 @@
+cubes:
+  - name: Payments
+    sql_table: payments
+    description: Payments for orders. An order can have several.
+
+    joins:
+      - name: Orders
+        relationship: many_to_one
+        sql: "{CUBE}.order_id = {Orders.id}"
+      - name: PaymentMethods
+        relationship: many_to_one
+        sql: "{CUBE}.payment_method_id = {PaymentMethods.id}"
+
+    dimensions:
+      - name: id
+        description: "Payment number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: order_id
+        description: "Order that was paid. An order can have two payments"
+        sql: order_id
+        type: number
+      - name: payment_method_id
+        description: "How it was paid"
+        sql: payment_method_id
+        type: number
+      - name: paid_at
+        description: "When the payment was made"
+        sql: paid_at
+        type: time
+      - name: status
+        description: "Payment status: paid, or refunded for a cancelled order"
+        sql: status
+        type: string
+      # A policy can only filter on the cube's own members.
+      - name: store_id
+        description: "Store of the order"
+        sql: "{Orders.store_id}"
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of payments
+      - name: amount
+        type: sum
+        sql: amount
+        description: Money paid, refunded payments included
+        format: currency
+      - name: refunded
+        type: sum
+        sql: amount
+        description: Money of refunded payments
+        format: currency
+        filters:
+          - sql: "{CUBE}.status = 'refunded'"
+
+    access_policy:
+      - group: admin
+        row_level:
+          allow_all: true
+      - group: analyst
+        row_level:
+          allow_all: true
+      - group: store_manager
+        row_level:
+          filters:
+            - member: store_id
+              operator: equals
+              values: "{ securityContext.store_ids }"

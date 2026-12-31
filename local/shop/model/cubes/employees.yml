@@ -1,0 +1,81 @@
+cubes:
+  - name: Employees
+    sql_table: employees
+    description: Everyone who works in a store.
+
+    joins:
+      - name: Stores
+        relationship: many_to_one
+        sql: "{CUBE}.store_id = {Stores.id}"
+      - name: Departments
+        relationship: many_to_one
+        sql: "{CUBE}.department_id = {Departments.id}"
+      - name: Managers
+        relationship: many_to_one
+        sql: "{CUBE}.manager_id = {Managers.id}"
+
+    dimensions:
+      - name: id
+        description: "Employee number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: store_id
+        description: "Store the employee works in"
+        sql: store_id
+        type: number
+      - name: department_id
+        description: "Department the employee works in"
+        sql: department_id
+        type: number
+      - name: manager_id
+        description: "Employee number of the manager. Empty for the head of a store"
+        sql: manager_id
+        type: number
+      - name: name
+        description: "Employee's name"
+        sql: name
+        type: string
+      - name: hired_at
+        description: "Day the employee was hired"
+        sql: hired_at
+        type: time
+      - name: salary
+        description: "Yearly salary"
+        sql: salary
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of employees
+      - name: average_salary
+        type: avg
+        sql: salary
+        description: Average yearly salary
+        format: currency
+      - name: payroll
+        type: sum
+        sql: salary
+        description: Yearly salaries together
+        format: currency
+
+    access_policy:
+      - group: admin
+        row_level:
+          allow_all: true
+      - group: analyst
+        member_level:
+          excludes:
+            - salary
+            - average_salary
+            - payroll
+        row_level:
+          allow_all: true
+      - group: store_manager
+        row_level:
+          filters:
+            - member: store_id
+              operator: equals
+              values: "{ securityContext.store_ids }"

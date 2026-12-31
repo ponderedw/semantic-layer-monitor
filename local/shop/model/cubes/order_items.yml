@@ -1,0 +1,83 @@
+cubes:
+  - name: OrderItems
+    sql_table: order_items
+    description: Products in an order.
+
+    joins:
+      - name: Orders
+        relationship: many_to_one
+        sql: "{CUBE}.order_id = {Orders.id}"
+      - name: Products
+        relationship: many_to_one
+        sql: "{CUBE}.product_id = {Products.id}"
+
+    dimensions:
+      - name: id
+        description: "Order line number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: order_id
+        description: "Order the line belongs to"
+        sql: order_id
+        type: number
+      - name: product_id
+        description: "Product that was ordered"
+        sql: product_id
+        type: number
+      - name: quantity
+        description: "Units ordered on this line"
+        sql: quantity
+        type: number
+      - name: unit_price
+        description: "Price of one unit, before the discount"
+        sql: unit_price
+        type: number
+      - name: discount
+        description: "Amount taken off the whole line"
+        sql: discount
+        type: number
+      # A policy can only filter on the cube's own members.
+      - name: store_id
+        description: "Store of the order"
+        sql: "{Orders.store_id}"
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of order lines
+      - name: units
+        type: sum
+        sql: quantity
+        description: Units sold
+      - name: discounts
+        type: sum
+        sql: discount
+        description: Discounts given
+        format: currency
+      - name: revenue
+        type: sum
+        sql: "{CUBE}.quantity * {CUBE}.unit_price - {CUBE}.discount"
+        description: Sales after discounts, cancelled orders included
+        format: currency
+      - name: revenue_per_unit
+        type: number
+        sql: "1.0 * {revenue} / NULLIF({units}, 0)"
+        description: Average income per unit
+        format: currency
+
+    access_policy:
+      - group: admin
+        row_level:
+          allow_all: true
+      - group: analyst
+        row_level:
+          allow_all: true
+      - group: store_manager
+        row_level:
+          filters:
+            - member: store_id
+              operator: equals
+              values: "{ securityContext.store_ids }"

@@ -1,0 +1,31 @@
+views:
+  - name: ReturnsOverview
+    description: What comes back and why.
+
+    cubes:
+      - join_path: Returns
+        includes:
+          - name: count
+            alias: returns
+          - refunds
+          - reason
+          - returned_at
+      - join_path: Returns.Employees
+        includes:
+          - name: name
+            alias: handled_by
+      - join_path: Returns.OrderItems.Products
+        includes:
+          - name: name
+            alias: product
+      - join_path: Returns.OrderItems.Products.Brands
+        includes:
+          - name: name
+            alias: brand
+      - join_path: Returns.OrderItems.Products.Categories
+        includes:
+          - name: name
+            alias: category
+      - join_path: Returns.OrderItems.Orders
+        includes:
+          - channel

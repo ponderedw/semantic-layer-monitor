@@ -2,7 +2,7 @@ import path from 'node:path'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import helmet from 'helmet'
 import { z } from 'zod'
-import type { ChatEvent, ChatOptions, CubeRules, Me, MySecurity, Overview, Sources } from '../shared/types.ts'
+import type { ChatEvent, ChatOptions, CubeRules, Me, MySecurity, Overview, SignInOptions, Sources } from '../shared/types.ts'
 import { createAccess } from './access.ts'
 import { editableAttributes, withAttributes, type Claims } from './attributes.ts'
 import { createAuth, inGroups, isAdmin } from './auth.ts'
@@ -16,14 +16,15 @@ import { createCubeTools, createIdentity, createMcpRouter } from './mcp.ts'
 import { toModel, visible } from './model.ts'
 import { createModels } from './models.ts'
 import { readAttributeValues, readGroups, readOverview } from './opa.ts'
+import { isOwnLocalPage, type Person } from './playground.ts'
 import { querySchema } from './query.ts'
 import { cubeRules } from './rules.ts'
 
-export function createApp(config: Config, webRoot?: string, hooks: Hooks | null = null) {
+export function createApp(config: Config, webRoot?: string, hooks: Hooks | null = null, people?: Person[]) {
   const cube = createCubeClient(config)
   const identity = createIdentity(config)
   const control = createAccess(config, hooks)
-  const auth = createAuth(config, control)
+  const auth = createAuth(config, control, people)
   const canViewSource = (context: Claims) => inGroups(context, config.sourceGroups)
   const loadModel = async (context: Claims) => toModel(await cube.meta(context), canViewSource(context))
 
@@ -41,7 +42,7 @@ export function createApp(config: Config, webRoot?: string, hooks: Hooks | null 
   }))
 
   app.get('/healthz', (_req, res) => { res.json({ ok: true }) })
-  app.get('/api/sign-in', (_req, res) => { res.json({ label: config.sso.label, revertHint: config.sso.revertHint }) })
+  app.get('/api/sign-in', (_req, res) => { res.json({ label: config.sso.label, revertHint: config.sso.revertHint, people: people?.map(({ id, name, about }) => ({ id, name, about })) } satisfies SignInOptions) })
 
   // Called by LiteLLM, not by browsers: it checks its own token and takes no cookies.
   if (chat) app.use(createMcpRouter(identity, cubeTools))
@@ -49,7 +50,7 @@ export function createApp(config: Config, webRoot?: string, hooks: Hooks | null 
   // SameSite=Lax cookies already stop most cross-site posts; this covers sibling subdomains.
   app.use((req, res, next) => {
     const origin = req.get('origin')
-    if (req.method !== 'GET' && req.method !== 'HEAD' && origin !== new URL(config.appUrl).origin) {
+    if (req.method !== 'GET' && req.method !== 'HEAD' && origin !== new URL(config.appUrl).origin && !(people && isOwnLocalPage(origin, req.get('host')))) {
       res.status(403).json({ error: 'This request came from another site. Check that APP_URL matches the address in your browser.' })
       return
     }

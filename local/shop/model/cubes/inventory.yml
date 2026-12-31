@@ -1,0 +1,50 @@
+cubes:
+  - name: Inventory
+    sql_table: inventory
+    description: Stock of a product in a warehouse.
+
+    joins:
+      - name: Products
+        relationship: many_to_one
+        sql: "{CUBE}.product_id = {Products.id}"
+      - name: Warehouses
+        relationship: many_to_one
+        sql: "{CUBE}.warehouse_id = {Warehouses.id}"
+
+    dimensions:
+      - name: id
+        description: "Stock record number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: product_id
+        description: "Product that is in stock"
+        sql: product_id
+        type: number
+      - name: warehouse_id
+        description: "Warehouse that holds the stock"
+        sql: warehouse_id
+        type: number
+      - name: counted_at
+        description: "Day the stock was last counted"
+        sql: counted_at
+        type: time
+      - name: needs_reorder
+        description: "Whether the stock is below the level at which to order more"
+        sql: "{CUBE}.quantity < {CUBE}.reorder_level"
+        type: boolean
+
+    measures:
+      - name: count
+        type: count
+        description: Product and warehouse pairs
+      - name: units_in_stock
+        type: sum
+        sql: quantity
+        description: Units in stock
+      - name: to_reorder
+        type: count
+        description: Pairs with less stock than the reorder level
+        filters:
+          - sql: "{CUBE}.quantity < {CUBE}.reorder_level"

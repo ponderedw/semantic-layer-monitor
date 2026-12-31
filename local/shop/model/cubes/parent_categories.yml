@@ -1,0 +1,21 @@
+cubes:
+  - name: ParentCategories
+    sql_table: categories
+    description: The parent of a category. The same table as Categories.
+
+    dimensions:
+      - name: id
+        description: "Category number of the main category"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: name
+        description: "Main category name: Home, Outdoor or Electronics"
+        sql: name
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of categories, parents or not

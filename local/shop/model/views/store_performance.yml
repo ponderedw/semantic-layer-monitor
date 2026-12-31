@@ -1,0 +1,42 @@
+views:
+  - name: StorePerformance
+    description: Orders and sales by store and by the employee who handled them.
+
+    cubes:
+      - join_path: OrderItems
+        includes:
+          - units
+          - revenue
+      - join_path: OrderItems.Orders
+        includes:
+          - name: count
+            alias: orders
+          - cancellation_rate
+          - ordered_at
+          - channel
+      - join_path: OrderItems.Orders.Employees
+        includes:
+          - name: name
+            alias: employee
+      - join_path: OrderItems.Orders.Employees.Departments
+        includes:
+          - name: name
+            alias: department
+      - join_path: OrderItems.Orders.Employees.Managers
+        includes:
+          - name: name
+            alias: manager
+      - join_path: OrderItems.Orders.Stores
+        includes:
+          - name: name
+            alias: store
+          - name: square_meters
+            alias: store_square_meters
+      - join_path: OrderItems.Orders.Stores.Cities
+        includes:
+          - name: name
+            alias: city
+      - join_path: OrderItems.Orders.Stores.Cities.Countries
+        includes:
+          - name: name
+            alias: country

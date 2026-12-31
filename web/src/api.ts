@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatOptions, CubeQuery, CubeRules, Me, Model, MySecurity, Overview, QueryResult, Sources } from '../../shared/types.ts'
+import type { ChatEvent, ChatOptions, CubeQuery, CubeRules, Me, Model, MySecurity, Overview, QueryResult, SignInOptions, Sources } from '../../shared/types.ts'
 
 export class ApiError extends Error {
   status: number
@@ -26,7 +26,8 @@ async function request(path: string, body?: unknown, signal?: AbortSignal): Prom
 const get = async <T,>(path: string) => (await request(path)).json() as Promise<T>
 
 export const api = {
-  signInLabel: () => get<{ label: string; revertHint: string }>('/api/sign-in'),
+  signInOptions: () => get<SignInOptions>('/api/sign-in'),
+  signInAs: (person: string) => request(`/auth/playground/${encodeURIComponent(person)}`, {}),
   me: () => get<Me>('/api/me'),
   model: () => get<Model>('/api/model'),
   mySecurity: () => get<MySecurity>('/api/my-security'),

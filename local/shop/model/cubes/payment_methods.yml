@@ -1,0 +1,25 @@
+cubes:
+  - name: PaymentMethods
+    sql_table: payment_methods
+    description: Ways to pay.
+
+    dimensions:
+      - name: id
+        description: "Payment method number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: name
+        description: "Way of paying, such as Card or PayPal"
+        sql: name
+        type: string
+      - name: fee_percent
+        description: "Fee for using the method, in percent of the amount"
+        sql: fee_percent
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of payment methods

@@ -1,0 +1,38 @@
+cubes:
+  - name: Suppliers
+    sql_table: suppliers
+    description: Companies that deliver products to us.
+
+    joins:
+      - name: Countries
+        relationship: many_to_one
+        sql: "{CUBE}.country_id = {Countries.id}"
+
+    dimensions:
+      - name: id
+        description: "Supplier number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: country_id
+        description: "Country the supplier is in"
+        sql: country_id
+        type: number
+      - name: name
+        description: "Supplier name"
+        sql: name
+        type: string
+      - name: lead_time_days
+        description: "Days from ordering at the supplier to delivery"
+        sql: lead_time_days
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of suppliers
+      - name: average_lead_time
+        type: avg
+        sql: lead_time_days
+        description: Average days until a delivery

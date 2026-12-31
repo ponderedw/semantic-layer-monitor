@@ -1,0 +1,50 @@
+cubes:
+  - name: Reviews
+    sql_table: reviews
+    description: Product reviews by customers.
+
+    joins:
+      - name: Products
+        relationship: many_to_one
+        sql: "{CUBE}.product_id = {Products.id}"
+      - name: Customers
+        relationship: many_to_one
+        sql: "{CUBE}.customer_id = {Customers.id}"
+
+    dimensions:
+      - name: id
+        description: "Review number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: product_id
+        description: "Product that was reviewed"
+        sql: product_id
+        type: number
+      - name: customer_id
+        description: "Customer who wrote the review"
+        sql: customer_id
+        type: number
+      - name: reviewed_at
+        description: "Day the review was written"
+        sql: reviewed_at
+        type: time
+      - name: rating
+        description: "Stars from 1 (worst) to 5 (best)"
+        sql: rating
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of reviews
+      - name: average_rating
+        type: avg
+        sql: rating
+        description: Average rating, from 1 to 5
+      - name: bad_reviews
+        type: count
+        description: Reviews with 1 or 2 stars
+        filters:
+          - sql: "{CUBE}.rating <= 2"

@@ -5,6 +5,7 @@ import * as oidc from 'openid-client'
 import type { Access, AccessControl } from './access.ts'
 import type { Claims } from './attributes.ts'
 import type { Config } from './config.ts'
+import type { Person } from './playground.ts'
 
 interface Session {
   /** Who the person is, and the attributes their sign-in brought. */
@@ -50,7 +51,8 @@ export const safeReturnTo = (v: unknown): string =>
 
 const isLoopback = (host: string) => host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost')
 
-export function createAuth(config: Config, control: AccessControl) {
+/** With `people`, the playground: visitors pick one of them, and no provider is involved. */
+export function createAuth(config: Config, control: AccessControl, people?: Person[]) {
   const secure = config.appUrl.startsWith('https:')
   const cookie = (name: string, ttl: number): SessionOptions => ({
     cookieName: name, password: config.session.secret, ttl,
@@ -86,6 +88,20 @@ export function createAuth(config: Config, control: AccessControl) {
   const fail = (res: Response, code: Problem, only?: string) =>
     res.redirect(`/?${new URLSearchParams({ signin: code, ...(only ? { only } : {}) })}`)
   const idIn = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 200) || undefined : undefined)
+
+  if (people) {
+    router.get('/auth/login', (_req, res) => res.redirect('/'))
+    router.post('/auth/playground/:id', async (req, res) => {
+      const person = people.find(p => p.id === req.params.id)
+      if (!person) return void res.status(404).json({ error: 'There is no such person in the playground.' })
+      const found = await control.userFrom(person.claims)
+      if ('denied' in found) return void res.status(403).json({ error: found.denied })
+      const session = await sessionOf(req, res)
+      Object.assign(session, { user: found.user, refused: undefined, viewedBy: undefined, expiresAt: Date.now() + config.session.seconds * 1000 })
+      await session.save()
+      res.status(204).end()
+    })
+  }
 
   /**
    * With `viewAs`, an admin who assumed that person at the provider is signed out here, and signs in as them:

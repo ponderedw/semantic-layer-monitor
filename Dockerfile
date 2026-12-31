@@ -21,4 +21,5 @@ COPY python ./python
 USER node
 EXPOSE 4100
 HEALTHCHECK --start-period=30s --start-interval=1s CMD wget -qO- "http://127.0.0.1:${PORT:-4100}/healthz" || exit 1
-CMD ["node", "dist/server/index.js"]
+# Arguments go to the monitor: docker run ... --playground
+ENTRYPOINT ["node", "dist/server/index.js"]

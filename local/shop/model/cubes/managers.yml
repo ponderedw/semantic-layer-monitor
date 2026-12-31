@@ -1,0 +1,21 @@
+cubes:
+  - name: Managers
+    sql_table: employees
+    description: The manager of an employee. The same table as Employees.
+
+    dimensions:
+      - name: id
+        description: "The manager's employee number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: name
+        description: "Manager's name"
+        sql: name
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of people, managers or not

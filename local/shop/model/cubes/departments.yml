@@ -1,0 +1,21 @@
+cubes:
+  - name: Departments
+    sql_table: departments
+    description: Departments of employees.
+
+    dimensions:
+      - name: id
+        description: "Department number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: name
+        description: "Department name, such as Sales or Logistics"
+        sql: name
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of departments

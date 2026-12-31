@@ -1,0 +1,30 @@
+cubes:
+  - name: Categories
+    sql_table: categories
+    description: Product categories. Each belongs to a parent category.
+
+    joins:
+      - name: ParentCategories
+        relationship: many_to_one
+        sql: "{CUBE}.parent_id = {ParentCategories.id}"
+
+    dimensions:
+      - name: id
+        description: "Category number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: parent_id
+        description: "Main category this one belongs to. Empty for a main category"
+        sql: parent_id
+        type: number
+      - name: name
+        description: "Category name, such as Kitchen or Audio"
+        sql: name
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of categories

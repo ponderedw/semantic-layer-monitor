@@ -1,0 +1,56 @@
+cubes:
+  - name: Stores
+    sql_table: stores
+    description: Physical stores. Web and app orders also belong to one.
+
+    joins:
+      - name: Cities
+        relationship: many_to_one
+        sql: "{CUBE}.city_id = {Cities.id}"
+
+    dimensions:
+      - name: id
+        description: "Store number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: city_id
+        description: "City the store is in"
+        sql: city_id
+        type: number
+      - name: name
+        description: "Store name"
+        sql: name
+        type: string
+      - name: opened_at
+        description: "Day the store opened"
+        sql: opened_at
+        type: time
+      - name: square_meters
+        description: "Floor space in square meters"
+        sql: square_meters
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of stores
+      - name: total_square_meters
+        type: sum
+        sql: square_meters
+        description: Floor space
+
+    access_policy:
+      - group: admin
+        row_level:
+          allow_all: true
+      - group: analyst
+        row_level:
+          allow_all: true
+      - group: store_manager
+        row_level:
+          filters:
+            - member: id
+              operator: equals
+              values: "{ securityContext.store_ids }"

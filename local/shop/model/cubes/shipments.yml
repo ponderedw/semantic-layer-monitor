@@ -1,0 +1,76 @@
+cubes:
+  - name: Shipments
+    sql_table: shipments
+    description: Shipments of web and app orders.
+
+    joins:
+      - name: Orders
+        relationship: many_to_one
+        sql: "{CUBE}.order_id = {Orders.id}"
+      - name: Warehouses
+        relationship: many_to_one
+        sql: "{CUBE}.warehouse_id = {Warehouses.id}"
+      - name: Carriers
+        relationship: many_to_one
+        sql: "{CUBE}.carrier_id = {Carriers.id}"
+
+    dimensions:
+      - name: id
+        description: "Shipment number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: order_id
+        description: "Order that was shipped"
+        sql: order_id
+        type: number
+      - name: warehouse_id
+        description: "Warehouse the shipment left from"
+        sql: warehouse_id
+        type: number
+      - name: carrier_id
+        description: "Carrier who delivers it"
+        sql: carrier_id
+        type: number
+      - name: shipped_at
+        description: "When the shipment left the warehouse"
+        sql: shipped_at
+        type: time
+      - name: delivered_at
+        description: "When the shipment arrived. Empty while it is on its way"
+        sql: delivered_at
+        type: time
+      # A policy can only filter on the cube's own members.
+      - name: store_id
+        description: "Store of the order"
+        sql: "{Orders.store_id}"
+        type: number
+
+    measures:
+      - name: count
+        type: count
+        description: Number of shipments
+      - name: shipping_cost
+        type: sum
+        sql: cost
+        description: What the shipments cost us
+        format: currency
+      - name: average_delivery_days
+        type: avg
+        sql: "EXTRACT(EPOCH FROM {CUBE}.delivered_at - {CUBE}.shipped_at) / 86400"
+        description: Average days from sending to delivery
+
+    access_policy:
+      - group: admin
+        row_level:
+          allow_all: true
+      - group: analyst
+        row_level:
+          allow_all: true
+      - group: store_manager
+        row_level:
+          filters:
+            - member: store_id
+              operator: equals
+              values: "{ securityContext.store_ids }"

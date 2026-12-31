@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CubeQuery, Me, Model } from '../../shared/types.ts'
+import type { CubeQuery, Me, Model, SignInOptions } from '../../shared/types.ts'
 import { api, ApiError, whenSignedOut } from './api.ts'
 import { Ask } from './Ask.tsx'
 import { Notice } from './bits.tsx'
@@ -25,21 +25,28 @@ const SIGN_IN_PROBLEMS: Record<string, string> = {
 }
 
 function SignIn() {
-  const [{ label, revertHint }, setProvider] = useState({ label: '', revertHint: '' })
-  useEffect(() => { api.signInLabel().then(setProvider, () => {}) }, [])
+  const [{ label, revertHint, people }, setOptions] = useState<SignInOptions>({ label: '', revertHint: '' })
+  const [failed, setFailed] = useState('')
+  useEffect(() => { api.signInOptions().then(setOptions, () => {}) }, [])
   const params = new URLSearchParams(location.search)
   const problem = SIGN_IN_PROBLEMS[params.get('signin') ?? '']?.replace('{revert}', revertHint)
   const only = params.get('only')
   params.delete('signin')
   params.delete('only')
   const back = location.pathname + (params.size ? `?${params}` : '')
+  const signInAs = (id: string) => api.signInAs(id).then(() => location.assign(back), err => setFailed(err.message))
   return (
     <main className="sign-in">
       <img src="/icon.svg" alt="" width="44" height="44" />
       <h1>Semantic layer monitor</h1>
       <p>Browse the Cube data model, build queries and see how its tables connect. You see the data your account is allowed to see.</p>
       {problem && <Notice tone="error" title={problem} />}
-      <a className="button primary" href={`/auth/login?${new URLSearchParams({ returnTo: back, ...(only ? { only } : {}) })}`}>Sign in{label && ` with ${label}`}</a>
+      {failed && <Notice tone="error" title={failed} />}
+      {people ? (
+        <ul className="people" aria-label="Choose who to be">
+          {people.map(p => <li key={p.id}><button onClick={() => signInAs(p.id)}><strong>{p.name}</strong><span>{p.about}</span></button></li>)}
+        </ul>
+      ) : <a className="button primary" href={`/auth/login?${new URLSearchParams({ returnTo: back, ...(only ? { only } : {}) })}`}>Sign in{label && ` with ${label}`}</a>}
     </main>
   )
 }

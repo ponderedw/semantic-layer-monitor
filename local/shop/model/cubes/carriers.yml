@@ -1,0 +1,21 @@
+cubes:
+  - name: Carriers
+    sql_table: carriers
+    description: Companies that deliver shipments.
+
+    dimensions:
+      - name: id
+        description: "Carrier number"
+        sql: id
+        type: number
+        primary_key: true
+        public: true
+      - name: name
+        description: "Delivery company"
+        sql: name
+        type: string
+
+    measures:
+      - name: count
+        type: count
+        description: Number of carriers

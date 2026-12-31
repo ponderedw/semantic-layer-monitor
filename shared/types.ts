@@ -200,3 +200,11 @@ export type ChatEvent =
   | ({ type: 'usage' } & ChatUsage)
   | { type: 'error'; message: string }
   | { type: 'done' }
+
+export interface SignInOptions {
+  /** The sign-in provider's name. */
+  label: string
+  revertHint: string
+  /** Only in the playground: who a visitor can be, instead of signing in. */
+  people?: { id: string; name: string; about: string }[]
+}

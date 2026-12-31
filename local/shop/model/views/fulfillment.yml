@@ -1,0 +1,34 @@
+views:
+  - name: Fulfillment
+    description: How orders are shipped, from which warehouse and by whom.
+
+    cubes:
+      - join_path: Shipments
+        includes:
+          - name: count
+            alias: shipments
+          - shipping_cost
+          - average_delivery_days
+          - shipped_at
+          - delivered_at
+      - join_path: Shipments.Carriers
+        includes:
+          - name: name
+            alias: carrier
+      - join_path: Shipments.Warehouses
+        includes:
+          - name: name
+            alias: warehouse
+      - join_path: Shipments.Warehouses.Cities
+        includes:
+          - name: name
+            alias: warehouse_city
+      - join_path: Shipments.Orders
+        includes:
+          - name: status
+            alias: order_status
+          - channel
+      - join_path: Shipments.Orders.Customers
+        includes:
+          - name: name
+            alias: customer

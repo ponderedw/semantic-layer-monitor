@@ -1,0 +1,77 @@
+# A bigger made-up example: a shop with 23 related tables, and a semantic layer on top.
+#
+#   docker compose -f local/shop/docker-compose.yml up -d --build --wait
+#
+# For the assistant, add --env-file .env after "compose" when .env has LITELLM_URL, LITELLM_TOKEN and LITELLM_MODEL.
+#
+#   Monitor      http://localhost:4100 as Ada, Ben or Cleo
+#   Playground   http://localhost:4001
+#   SQL API      psql postgres://cube:shop@localhost:15432/shop
+#   Database     psql postgres://shop:shop@localhost:5434/shop
+#
+# The monitor of the main docker-compose.yml has the same address. Stop it first: docker compose stop monitor idp
+# Start again with fresh data: docker compose -f local/shop/docker-compose.yml down -v
+name: shop-cube
+
+services:
+  postgres:
+    image: postgres:17
+    ports: ["127.0.0.1:5434:5432"]
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shop"]
+      interval: 2s
+      retries: 30
+
+  cube:
+    image: cubejs/cube:v1.8.21
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["127.0.0.1:4001:4000", "127.0.0.1:15432:15432"]
+    environment:
+      CUBEJS_DB_TYPE: postgres
+      CUBEJS_DB_HOST: postgres
+      CUBEJS_DB_NAME: shop
+      CUBEJS_DB_USER: shop
+      CUBEJS_DB_PASS: shop
+      CUBEJS_API_SECRET: local-only-shop-secret-do-not-reuse
+      CUBEJS_PG_SQL_PORT: "15432"
+      CUBEJS_SQL_USER: cube
+      CUBEJS_SQL_PASSWORD: shop
+      # Turns on the Playground, and turns off token checks. Only for made-up data on your own computer.
+      CUBEJS_DEV_MODE: "true"
+      CUBEJS_TELEMETRY: "false"
+    volumes:
+      - ./model:/cube/conf/model
+      - ./cube.js:/cube/conf/cube.js:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/readyz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      retries: 30
+
+  monitor:
+    build: ../..
+    # No sign-in provider: pick Ada, Ben or Cleo.
+    command: ["--playground"]
+    ports: ["127.0.0.1:4100:4100"]
+    depends_on:
+      cube:
+        condition: service_healthy
+    environment:
+      APP_URL: http://localhost:4100
+      CUBE_API_URL: http://cube:4000
+      CUBE_API_SECRET: local-only-shop-secret-do-not-reuse
+      CUBE_MODEL_PATH: /model
+      LITELLM_URL: ${LITELLM_URL:-}
+      LITELLM_TOKEN: ${LITELLM_TOKEN:-}
+      LITELLM_MODEL: ${LITELLM_MODEL:-}
+      # LiteLLM does not know this Cube, so the monitor queries it itself.
+      LITELLM_CUBE_SERVER: ""
+    volumes:
+      - ./model:/model:ro

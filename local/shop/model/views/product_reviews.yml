@@ -1,0 +1,28 @@
+views:
+  - name: ProductReviews
+    description: Ratings by product, brand and customer level.
+
+    cubes:
+      - join_path: Reviews
+        includes:
+          - name: count
+            alias: reviews
+          - average_rating
+          - bad_reviews
+          - reviewed_at
+      - join_path: Reviews.Products
+        includes:
+          - name: name
+            alias: product
+      - join_path: Reviews.Products.Brands
+        includes:
+          - name: name
+            alias: brand
+      - join_path: Reviews.Products.Categories
+        includes:
+          - name: name
+            alias: category
+      - join_path: Reviews.Customers.LoyaltyTiers
+        includes:
+          - name: name
+            alias: loyalty_tier

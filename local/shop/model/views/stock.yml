@@ -1,0 +1,33 @@
+views:
+  - name: Stock
+    description: Stock by product, supplier and warehouse.
+
+    cubes:
+      - join_path: Inventory
+        includes:
+          - units_in_stock
+          - to_reorder
+          - needs_reorder
+          - counted_at
+      - join_path: Inventory.Warehouses
+        includes:
+          - name: name
+            alias: warehouse
+      - join_path: Inventory.Products
+        includes:
+          - name: name
+            alias: product
+      - join_path: Inventory.Products.Categories
+        includes:
+          - name: name
+            alias: category
+      - join_path: Inventory.Products.Suppliers
+        includes:
+          - name: name
+            alias: supplier
+          - name: lead_time_days
+            alias: supplier_lead_time_days
+      - join_path: Inventory.Products.Suppliers.Countries
+        includes:
+          - name: name
+            alias: supplier_country
